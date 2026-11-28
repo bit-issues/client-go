@@ -161,16 +161,22 @@ func TestListTasksSendsAllQueryParams(t *testing.T) {
 
 	client := mustNew(t, newAPIServer(t, handler))
 
+	assigneeID := int64(testListAssigneeID)
+	limit := testListLimit
+	offset := testListOffset
+	sort := "-created_at"
+	project := "backend-service"
+	author := int64(testListAuthorID)
+	search := "nil pointer dereference"
 	params := clientgo.ListTasksParams{
-		Limit:      testListLimit,
-		Offset:     testListOffset,
-		Sort:       "-created_at",
-		Project:    "backend-service",
-		Author:     testListAuthorID,
-		Assignee:   testListAssigneeID,
-		Statuses:   "New,In Progress",
-		Priorities: "Minor,Critical",
-		Search:     "nil pointer dereference",
+		PaginationOptions: clientgo.PaginationOptions{Limit: &limit, Offset: &offset},
+		Sort:              &sort,
+		Project:           &project,
+		Author:            &author,
+		Assignee:          &assigneeID,
+		Statuses:          []string{"New", "In Progress"},
+		Priorities:        []string{"Minor", "Critical"},
+		Search:            &search,
 	}
 
 	list, err := client.ListTasks(t.Context(), clientgo.Auth{AccessToken: "test-token"}, params)

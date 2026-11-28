@@ -86,9 +86,12 @@ func (c *Client) Do(
 
 // Login exchanges email and password for a token pair plus the user profile.
 // Empty or whitespace arguments are rejected with ErrInvalidCredentials
-// before any request; the password travels only in the request body and
-// never enters an error string. HTTP failures keep their restkit failure
-// classification with the status available through restkit.AsAPIError.
+// before any request; the password travels only in the request body, but a
+// server error body is passed through verbatim in *restkit.APIError: Error()
+// shows only its first 512 runes, while RawBody() exposes the full body (up
+// to 1 MiB), which can echo the submitted password; do not log raw errors.
+// HTTP failures keep their restkit failure classification with the status
+// available through restkit.AsAPIError.
 func (c *Client) Login(ctx context.Context, email, password string) (LoginResult, error) {
 	if strings.TrimSpace(email) == "" || strings.TrimSpace(password) == "" {
 		return LoginResult{}, ErrInvalidCredentials
@@ -118,8 +121,12 @@ func (c *Client) Login(ctx context.Context, email, password string) (LoginResult
 
 // Refresh exchanges refreshToken for a rotated token pair (explicit in/out;
 // nothing is stored). A refresh token the backend rejects (401: revoked or
-// expired) is classified as ErrSessionExpired; every other failure keeps its
-// restkit classification. No token value enters the error.
+// expired) is classified as ErrSessionExpired and no token value enters that
+// error; every other failure keeps its restkit classification, and a server
+// error body is passed through verbatim in *restkit.APIError: Error() shows
+// only its first 512 runes, while RawBody() exposes the full body (up to 1
+// MiB) - a non-401 response that echoes refreshToken can carry it; do not
+// log raw errors.
 func (c *Client) Refresh(ctx context.Context, refreshToken string) (Tokens, error) {
 	var pair RefreshResponse
 	err := c.Do(
@@ -148,7 +155,11 @@ func (c *Client) Refresh(ctx context.Context, refreshToken string) (Tokens, erro
 // Logout revokes refreshToken via the public logout endpoint. The API
 // answers 204 with an EMPTY body, which is never decoded. An empty
 // refreshToken is a no-op that returns nil without any request - there is
-// nothing to revoke.
+// nothing to revoke. Any failure keeps its restkit classification (no
+// ErrSessionExpired conversion); a server error body is passed through
+// verbatim in *restkit.APIError: Error() shows only its first 512 runes,
+// while RawBody() exposes the full body (up to 1 MiB), which can echo
+// refreshToken; do not log raw errors.
 func (c *Client) Logout(ctx context.Context, refreshToken string) error {
 	if refreshToken == "" {
 		return nil
@@ -243,7 +254,7 @@ func getProject(ctx context.Context, do readFunc, slug string) (*Project, error)
 func listTasks(ctx context.Context, do readFunc, params ListTasksParams) (*TaskListResponse, error) {
 	var list TaskListResponse
 
-	if err := do(ctx, http.MethodGet, pathTasks, taskListQuery(params), nil, &list); err != nil {
+	if err := do(ctx, http.MethodGet, pathTasks, params.ToQuery(), nil, &list); err != nil {
 		return nil, err
 	}
 

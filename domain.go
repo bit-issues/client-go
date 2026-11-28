@@ -1,5 +1,7 @@
 package clientgo
 
+import "slices"
+
 // Enumerations: task domain values shared across the wire and the client.
 
 // Priority represents task priority levels, matching BitBucket values.
@@ -16,11 +18,17 @@ const (
 
 // IsValid checks if the priority value is one of the allowed constants.
 func (p Priority) IsValid() bool {
-	switch p {
-	case PriorityTrivial, PriorityMinor, PriorityMajor, PriorityCritical, PriorityBlocker:
-		return true
-	default:
-		return false
+	return slices.Contains(AllPriorities(), p)
+}
+
+// AllPriorities returns the valid Priority values in canonical order.
+func AllPriorities() []Priority {
+	return []Priority{
+		PriorityTrivial,
+		PriorityMinor,
+		PriorityMajor,
+		PriorityCritical,
+		PriorityBlocker,
 	}
 }
 
@@ -64,12 +72,59 @@ const (
 
 // IsValid checks if the status value is one of the allowed constants.
 func (s Status) IsValid() bool {
-	switch s {
-	case StatusNew, StatusOpen, StatusInProgress, StatusResolved, StatusClosed, StatusReopened,
-		StatusInvalid, StatusDuplicate, StatusWontfix, StatusOnHold:
-		return true
-	default:
-		return false
+	return slices.Contains(AllStatuses(), s)
+}
+
+// AllStatuses returns the valid Status values in canonical order.
+func AllStatuses() []Status {
+	return []Status{
+		StatusNew,
+		StatusOpen,
+		StatusInProgress,
+		StatusResolved,
+		StatusClosed,
+		StatusReopened,
+		StatusInvalid,
+		StatusDuplicate,
+		StatusWontfix,
+		StatusOnHold,
+	}
+}
+
+// Sort represents task list sort keys, matching the REST query contract.
+type Sort string
+
+// Sort constants. A leading '-' means descending order.
+const (
+	SortCreatedAtAsc  Sort = "created_at"
+	SortCreatedAtDesc Sort = "-created_at"
+	SortPriorityAsc   Sort = "priority"
+	SortPriorityDesc  Sort = "-priority"
+	SortDueDateAsc    Sort = "due_date"
+	SortDueDateDesc   Sort = "-due_date"
+	SortStatusAsc     Sort = "status"
+	SortStatusDesc    Sort = "-status"
+)
+
+// DefaultSort is the sort applied when the caller omits a sort key.
+const DefaultSort = SortCreatedAtDesc
+
+// IsValid checks if the sort value is one of the allowed constants.
+func (s Sort) IsValid() bool {
+	return slices.Contains(AllSorts(), s)
+}
+
+// AllSorts returns the valid Sort values in canonical order.
+func AllSorts() []Sort {
+	return []Sort{
+		SortCreatedAtAsc,
+		SortCreatedAtDesc,
+		SortPriorityAsc,
+		SortPriorityDesc,
+		SortDueDateAsc,
+		SortDueDateDesc,
+		SortStatusAsc,
+		SortStatusDesc,
 	}
 }
 
@@ -85,7 +140,9 @@ type Auth struct {
 }
 
 // Tokens is the credential pair exchanged by Login and Refresh and stored by
-// a Session. Token values never appear in error messages or logs.
+// a Session. The library never logs token values or injects them into errors,
+// but server error bodies are passed through verbatim in *restkit.APIError
+// and can echo a token on an error response; do not log raw errors.
 type Tokens struct {
 	AccessToken  string
 	RefreshToken string
