@@ -248,7 +248,7 @@ DTOs are plain structs with JSON tags. Query types are plain structs with query 
 | `dto_oauth.go`      | `AuthorizeResponse`, `StatusResponse`                                                                                                                |
 | `dto_passkey.go`    | `CredentialResponse`, `RenameRequest`                                                                                                                |
 
-The `Priority`, `Kind`, and `Status` enums live in `domain.go` and expose `IsValid`. Credential value types `Auth`, `Tokens`, and `LoginResult` also live there.
+The `Priority`, `Kind`, `Status`, and `Sort` enums live in `domain.go` and expose `IsValid`; `AllStatuses`, `AllPriorities`, and `AllSorts` return their valid values in canonical order. Credential value types `Auth`, `Tokens`, and `LoginResult` also live there.
 
 ## Scope and Limitations
 
