@@ -95,7 +95,7 @@ func TestWireDTOJSONFields(t *testing.T) {
 		{
 			"StatusResponse",
 			reflect.TypeFor[clientgo.StatusResponse](),
-			[]string{"connected", "connected_at", "expires_at", "scopes"},
+			[]string{"connected", "configured", "connected_at", "expires_at", "scopes"},
 		},
 	}
 

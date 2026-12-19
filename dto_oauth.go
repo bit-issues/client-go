@@ -8,6 +8,7 @@ type AuthorizeResponse struct {
 // StatusResponse reports the current OAuth connection state.
 type StatusResponse struct {
 	Connected   bool     `json:"connected"`
+	Configured  bool     `json:"configured"`
 	ConnectedAt *string  `json:"connected_at,omitempty" example:"2026-08-24T12:00:00Z"`
 	ExpiresAt   *string  `json:"expires_at,omitempty"   example:"2026-08-24T14:00:00Z"`
 	Scopes      []string `json:"scopes,omitempty"       example:"webhook"`
